@@ -11,7 +11,7 @@
  * "basemap: none" zeichnet die Karte sich selbst und braucht keinen Kartendienst.
  */
 
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 const BASE = "/avalanche_warning/";
 
 const BASEMAPS = {
@@ -128,6 +128,7 @@ const TEXTS = {
                 ice_fall: "Eisschlag", cornice_fall: "Wechtenbruch", rock_fall: "Steinschlag" },
     types: { slab: "Schneebrettlawine", loose: "Lockerschneelawine", glide: "Gleitschneelawine" },
     label_show_legend: "Legende anzeigen",
+    legend: "Legende",
     label_show_details: "Bericht unter der Karte anzeigen",
     label_show_area_select: "Auswahl des Kartengebiets anzeigen",
     label_area: "Kartengebiet (Start)",
@@ -214,6 +215,7 @@ const TEXTS = {
                 ice_fall: "ice fall", cornice_fall: "cornice fall", rock_fall: "rock fall" },
     types: { slab: "slab avalanche", loose: "loose snow avalanche", glide: "glide avalanche" },
     label_show_legend: "Show legend",
+    legend: "Legend",
     label_show_details: "Show bulletin below the map",
     label_show_area_select: "Show map area selector",
     label_area: "Map area (initial)",
@@ -399,6 +401,18 @@ const STYLE = `
                           border: 1px solid var(--divider-color, rgba(127,127,127,.4));
                           background: var(--card-background-color, transparent); color: inherit; }
   .legend .none { font-style: italic; }
+  .legend-box { margin: 10px 16px 0; font-size: .8rem; }
+  .legend-box > summary { display: flex; align-items: center; gap: 8px; list-style: none; width: fit-content;
+                          color: var(--secondary-text-color); font-weight: 500; }
+  .legend-box > summary::-webkit-details-marker { display: none; }
+  .legend-box > summary::before { content: "▸"; transition: transform .15s; }
+  .legend-box[open] > summary::before { transform: rotate(90deg); }
+  .legend-box .chips { display: inline-flex; gap: 3px; }
+  .legend-box .chips i { width: 18px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.35);
+                         font: 700 10px/16px system-ui, sans-serif; text-align: center; color: #111; }
+  .legend-box .chips i.light { color: #fff; }
+  .legend-box .legend { padding-left: 0; padding-right: 0; }
+  .legend-box[open] .chips { display: none; }
   button.chip i.tri { border: 0; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 12px; }
   .lmap .inc { background: none; border: 0; }
   .lmap .inc svg { display: block; width: 18px; height: 16px; overflow: visible; transition: transform .12s;
@@ -991,7 +1005,21 @@ class AvalancheWarningMapCard extends HTMLElement {
       row.append(heading, item);
       rows.push(row);
     }
-    return rows;
+    // Eingeklappt nur die Farben der Gefahrenstufen; aufgeklappt die ganze Legende
+    const box = el("details", "legend-box");
+    box.open = Boolean(this._legendOpen);
+    box.addEventListener("toggle", () => { this._legendOpen = box.open; });
+    const summary = el("summary");
+    const chips = el("span", "chips");
+    for (const level of ["1", "2", "3", "4", "5"]) {
+      const chip = el("i", Number(level) >= 4 ? "light" : null, level);
+      chip.style.background = data.colors[level];
+      chip.title = data.danger_names[level];
+      chips.append(chip);
+    }
+    summary.append(el("span", null, this._t("legend")), chips);
+    box.append(summary, ...rows);
+    return [box];
   }
 
   // --- Auswahl ------------------------------------------------------------

@@ -101,7 +101,7 @@ device: <Gerät der Region>
 | `show_profiles` | `true` | Schneeprofile auf der Karte |
 | `show_incidents` | `true` | Lawinenereignisse (Österreich und Bayern) |
 | `show_stations` | `false` | Messstationen mit aktueller Schneehöhe (Österreich, Bayern, Slowenien); Tipp auf eine Station zeigt alle Werte |
-| `show_legend` | `true` | Legende |
+| `show_legend` | `true` | Legende unter der Karte; eingeklappt nur die Farben der Gefahrenstufen, ein Tipp klappt sie auf |
 | `show_details` | `true` | Details zur gewählten Region |
 
 Nach einem Update einmal mit Strg+Umschalt+R neu laden, falls noch die alte Karte erscheint.

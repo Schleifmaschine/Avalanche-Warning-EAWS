@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.image import ImageEntity
+from homeassistant.components.image import Image, ImageEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -116,6 +116,17 @@ class LatestSnowProfile(LawinenEntity, ImageEntity):
     @property
     def available(self) -> bool:
         return super().available and bool(self._attr_image_url)
+
+    async def _async_load_image_from_url(self, url: str) -> Image | None:
+        """Das Profil laden; den Zeichensatz aus dem Typ entfernen.
+
+        Der Server liefert "image/svg+xml; charset=utf-8", und mit einem Zeichensatz
+        im Typ kann Home Assistant das Bild nicht ausliefern.
+        """
+        image = await super()._async_load_image_from_url(url)
+        if image is None:
+            return None
+        return Image(content_type=image.content_type.split(";", 1)[0].strip(), content=image.content)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

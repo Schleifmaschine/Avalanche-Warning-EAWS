@@ -11,7 +11,7 @@
  * "basemap: none" zeichnet die Karte sich selbst und braucht keinen Kartendienst.
  */
 
-const VERSION = "0.7.1";
+const VERSION = "0.7.2";
 const BASE = "/avalanche_warning/";
 
 const BASEMAPS = {
@@ -122,7 +122,10 @@ const TEXTS = {
     injured: "verletzt",
     killed: "tot",
     photos: "Fotos",
-    open_photo: "Foto in neuem Tab öffnen",
+    open_photo: "Foto groß anzeigen",
+    close: "Schließen",
+    previous_photo: "Vorheriges Foto",
+    next_photo: "Nächstes Foto",
     sizes: { small: "klein", medium: "mittel", large: "groß", very_large: "sehr groß", extremely_large: "extrem groß" },
     triggers: { person: "Person", natural: "spontan", explosive: "Sprengung", snowmobile: "Fahrzeug", animal: "Tier",
                 ice_fall: "Eisschlag", cornice_fall: "Wechtenbruch", rock_fall: "Steinschlag" },
@@ -209,7 +212,10 @@ const TEXTS = {
     injured: "injured",
     killed: "killed",
     photos: "Photos",
-    open_photo: "Open photo in a new tab",
+    open_photo: "Show photo",
+    close: "Close",
+    previous_photo: "Previous photo",
+    next_photo: "Next photo",
     sizes: { small: "small", medium: "medium", large: "large", very_large: "very large", extremely_large: "extremely large" },
     triggers: { person: "person", natural: "natural", explosive: "explosive", snowmobile: "vehicle", animal: "animal",
                 ice_fall: "ice fall", cornice_fall: "cornice fall", rock_fall: "rock fall" },
@@ -422,7 +428,22 @@ const STYLE = `
   .tri-badge svg { display: block; width: 100%; height: 100%; }
   .comment { margin-top: 10px; font-size: .92rem; line-height: 1.45; white-space: pre-line; }
   .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-top: 12px; }
-  .photos a { display: block; border-radius: 6px; overflow: hidden; background: rgba(127,127,127,.15); }
+  .photos button { display: block; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in;
+                   background: rgba(127,127,127,.15); }
+  dialog.photo-view { padding: 0; border: 0; background: transparent; max-width: 100vw; max-height: 100vh;
+                      width: 100vw; height: 100vh; overflow: hidden; }
+  dialog.photo-view::backdrop { background: rgba(0,0,0,.88); }
+  .photo-view .frame { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .photo-view img { max-width: calc(100vw - 24px); max-height: calc(100vh - 72px); object-fit: contain;
+                    border-radius: 4px; box-shadow: 0 4px 24px rgba(0,0,0,.5); }
+  .photo-view button { position: absolute; border: 0; border-radius: 50%; width: 44px; height: 44px; cursor: pointer;
+                       background: rgba(0,0,0,.55); color: #fff; font: 400 28px/44px system-ui, sans-serif; padding: 0; }
+  .photo-view button:hover { background: rgba(0,0,0,.8); }
+  .photo-view .close { top: 12px; right: 12px; }
+  .photo-view .prev { left: 12px; top: 50%; transform: translateY(-50%); }
+  .photo-view .next { right: 12px; top: 50%; transform: translateY(-50%); }
+  .photo-view .count { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: #fff;
+                       font-size: .85rem; text-shadow: 0 1px 3px #000; }
   .photos img { display: block; width: 100%; height: 90px; object-fit: cover; }
   .lmap .stn { background: none; border: 0; display: flex; align-items: center; justify-content: center; }
   .lmap .stn span { min-width: 16px; padding: 0 4px; border-radius: 8px; background: #5e35b1; color: #fff;
@@ -848,6 +869,62 @@ class AvalancheWarningMapCard extends HTMLElement {
     this._layers = null;
     this._els = null;
     this._svg = null;
+  }
+
+  /** Ein Foto bildschirmfüllend über allem zeigen; mit Pfeilen zu den anderen. */
+  _showPhoto(urls, start, alt) {
+    if (this._photoView) this._photoView.close();
+    const dialog = el("dialog", "photo-view");
+    dialog.setAttribute("aria-label", alt);
+    const frame = el("div", "frame");
+    const image = el("img");
+    image.alt = alt;
+    image.referrerPolicy = "no-referrer";
+    const count = el("div", "count");
+    const button = (className, text, label, action) => {
+      const node = el("button", className, text);
+      node.type = "button";
+      node.title = label;
+      node.setAttribute("aria-label", label);
+      node.addEventListener("click", (event) => { event.stopPropagation(); action(); });
+      return node;
+    };
+    let index = start;
+    const show = (next) => {
+      index = (next + urls.length) % urls.length;
+      image.src = urls[index];
+      count.textContent = urls.length > 1 ? `${index + 1} / ${urls.length}` : "";
+    };
+    frame.append(image);
+    dialog.append(frame, count, button("close", "×", this._t("close"), () => dialog.close()));
+    if (urls.length > 1) {
+      dialog.append(
+        button("prev", "‹", this._t("previous_photo"), () => show(index - 1)),
+        button("next", "›", this._t("next_photo"), () => show(index + 1)),
+      );
+    }
+    // Tipp neben das Foto schließt; Pfeiltasten blättern
+    frame.addEventListener("click", (event) => { if (event.target === frame) dialog.close(); });
+    dialog.addEventListener("keydown", (event) => {
+      if (urls.length > 1 && event.key === "ArrowLeft") show(index - 1);
+      if (urls.length > 1 && event.key === "ArrowRight") show(index + 1);
+    });
+    let startX = null;
+    dialog.addEventListener("pointerdown", (event) => { startX = event.clientX; });
+    dialog.addEventListener("pointerup", (event) => {
+      if (startX === null || urls.length < 2) return;
+      const dx = event.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (this._photoView === dialog) this._photoView = null;
+    });
+    show(start);
+    this.shadowRoot.append(dialog);
+    this._photoView = dialog;
+    dialog.showModal();
   }
 
   _title() {
@@ -1385,21 +1462,23 @@ class AvalancheWarningMapCard extends HTMLElement {
     const photos = (incident.photos || []).filter((url) => INCIDENT_PHOTO.test(url)).slice(0, 6);
     if (photos.length) {
       const grid = el("div", "photos");
-      for (const url of photos) {
-        const link = el("a");
-        link.href = url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.title = this._t("open_photo");
+      const alt = `${this._t("photos")} ${incident.location}`;
+      photos.forEach((url, index) => {
+        // Die Adressen liefern die Bilder als Download: deshalb in der Karte groß zeigen statt verlinken
+        const button = el("button");
+        button.type = "button";
+        button.title = this._t("open_photo");
+        button.setAttribute("aria-label", this._t("open_photo"));
         const image = el("img");
-        image.alt = `${this._t("photos")} ${incident.location}`;
+        image.alt = alt;
         image.loading = "lazy";
         image.referrerPolicy = "no-referrer";
-        image.addEventListener("error", () => link.remove());
+        image.addEventListener("error", () => button.remove());
         image.src = url;
-        link.append(image);
-        grid.append(link);
-      }
+        button.append(image);
+        button.addEventListener("click", () => this._showPhoto(photos, index, alt));
+        grid.append(button);
+      });
       nodes.push(grid);
     }
 

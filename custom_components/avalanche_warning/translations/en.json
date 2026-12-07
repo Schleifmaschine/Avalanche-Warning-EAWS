@@ -1,0 +1,187 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Avalanche Warning (EAWS)",
+        "description": "Which region do you want the avalanche bulletin for?",
+        "menu_options": {
+          "location": "Pick a location on the map",
+          "provider": "Choose a region from the list"
+        }
+      },
+      "location": {
+        "title": "Location",
+        "description": "The avalanche micro-region is looked up for this point (Alps, Pyrenees and the Marche Apennines).",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "provider": {
+        "title": "Avalanche warning service",
+        "data": {
+          "provider": "Warning service"
+        }
+      },
+      "region": {
+        "title": "Micro-region ({provider})",
+        "description": "The bulletin and the danger level are published per micro-region.",
+        "data": {
+          "region_id": "Micro-region",
+          "language": "Bulletin language"
+        },
+        "data_description": {
+          "language": "If the warning service does not publish this language, its default version is used."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot load the region data.",
+      "no_region": "This location is not inside a supported avalanche micro-region. Choose a region from the list instead."
+    },
+    "abort": {
+      "already_configured": "This micro-region is already configured.",
+      "cannot_connect": "Cannot load the region data.",
+      "no_regions": "No micro-regions found for this warning service."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Avalanche Warning (EAWS)",
+        "data": {
+          "language": "Bulletin language",
+          "map_area": "Map area",
+          "stations": "Weather stations"
+        },
+        "data_description": {
+          "map_area": "Show only the warning service of your region or a larger area on the danger map. Your sensors stay with your micro-region. Larger areas load more data.",
+          "stations": "Snow depth, temperature and wind of these stations as sensors (every 10 minutes). Stations within 40 km of your micro-region are offered, the nearest first; ❄ shows the current snow depth."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "danger_level": {
+        "name": "Danger level"
+      },
+      "danger_rating": {
+        "name": "Danger rating",
+        "state": {
+          "no_snow": "No snow",
+          "low": "Low",
+          "moderate": "Moderate",
+          "considerable": "Considerable",
+          "high": "High",
+          "very_high": "Very high",
+          "no_rating": "No rating"
+        }
+      },
+      "danger_level_above": {
+        "name": "Danger level above"
+      },
+      "danger_level_below": {
+        "name": "Danger level below"
+      },
+      "elevation_bound": {
+        "name": "Elevation bound"
+      },
+      "avalanche_problem": {
+        "name": "Avalanche problem",
+        "state": {
+          "new_snow": "New snow",
+          "wind_slab": "Wind slab",
+          "persistent_weak_layers": "Persistent weak layers",
+          "wet_snow": "Wet snow",
+          "gliding_snow": "Gliding snow",
+          "cornices": "Cornices",
+          "no_distinct_avalanche_problem": "No distinct avalanche problem",
+          "favourable_situation": "Favourable situation"
+        }
+      },
+      "tendency": {
+        "name": "Tendency",
+        "state": {
+          "decreasing": "Decreasing",
+          "steady": "Steady",
+          "increasing": "Increasing"
+        }
+      },
+      "report": {
+        "name": "Avalanche bulletin"
+      },
+      "published": {
+        "name": "Published"
+      },
+      "valid_until": {
+        "name": "Valid until"
+      },
+      "snow_profiles": {
+        "name": "Snow profiles",
+        "unit_of_measurement": "profiles"
+      },
+      "station_snow_depth": {
+        "name": "Snow depth"
+      },
+      "station_snow_change_24h": {
+        "name": "Snow depth change 24 h"
+      },
+      "station_snow_change_48h": {
+        "name": "Snow depth change 48 h"
+      },
+      "station_snow_change_72h": {
+        "name": "Snow depth change 72 h"
+      },
+      "station_air_temperature": {
+        "name": "Air temperature"
+      },
+      "station_surface_temperature": {
+        "name": "Snow surface temperature"
+      },
+      "station_humidity": {
+        "name": "Humidity"
+      },
+      "station_wind_speed": {
+        "name": "Wind"
+      },
+      "station_wind_gust": {
+        "name": "Wind gust"
+      },
+      "station_wind_direction": {
+        "name": "Wind direction"
+      },
+      "station_precipitation_24h": {
+        "name": "Precipitation 24 h"
+      },
+      "station_radiation": {
+        "name": "Global radiation"
+      }
+    },
+    "image": {
+      "danger_map": {
+        "name": "Danger map"
+      },
+      "latest_snow_profile": {
+        "name": "Latest snow profile"
+      }
+    }
+  },
+  "selector": {
+    "map_area": {
+      "options": {
+        "provider": "Warning service of the region",
+        "austria": "Austria",
+        "germany": "Germany (Bavaria)",
+        "switzerland": "Switzerland",
+        "france": "France (Alps, Pyrenees, Corsica)",
+        "italy": "Italy",
+        "slovenia": "Slovenia",
+        "spain": "Spain (Pyrenees)",
+        "andorra": "Andorra",
+        "alps": "Alps (all countries)",
+        "pyrenees": "Pyrenees (all countries)",
+        "all": "All warning services"
+      }
+    }
+  }
+}

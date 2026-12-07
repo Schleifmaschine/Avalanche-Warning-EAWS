@@ -1,0 +1,67 @@
+{
+  "entity": {
+    "sensor": {
+      "danger_level": {
+        "default": "mdi:snowflake-alert"
+      },
+      "danger_rating": {
+        "default": "mdi:snowflake-alert"
+      },
+      "danger_level_above": {
+        "default": "mdi:arrow-up-bold-outline"
+      },
+      "danger_level_below": {
+        "default": "mdi:arrow-down-bold-outline"
+      },
+      "elevation_bound": {
+        "default": "mdi:image-filter-hdr"
+      },
+      "avalanche_problem": {
+        "default": "mdi:slope-downhill"
+      },
+      "tendency": {
+        "default": "mdi:trending-neutral",
+        "state": {
+          "decreasing": "mdi:trending-down",
+          "steady": "mdi:trending-neutral",
+          "increasing": "mdi:trending-up"
+        }
+      },
+      "report": {
+        "default": "mdi:text-box-outline"
+      },
+      "published": {
+        "default": "mdi:clock-outline"
+      },
+      "valid_until": {
+        "default": "mdi:clock-end"
+      },
+      "snow_profiles": {
+        "default": "mdi:layers-triple"
+      },
+      "station_snow_depth": {
+        "default": "mdi:snowflake"
+      },
+      "station_snow_change_24h": {
+        "default": "mdi:snowflake-variant"
+      },
+      "station_snow_change_48h": {
+        "default": "mdi:snowflake-variant"
+      },
+      "station_snow_change_72h": {
+        "default": "mdi:snowflake-variant"
+      },
+      "station_surface_temperature": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "station_wind_direction": {
+        "default": "mdi:compass-outline"
+      }
+    },
+    "image": {
+      "danger_map": {
+        "default": "mdi:map"
+      }
+    }
+  }
+}

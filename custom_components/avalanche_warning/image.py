@@ -1,0 +1,125 @@
+"""Gefahrenkarte des Warndienstes als Bild (SVG)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.image import ImageEntity
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .const import LABELS
+from .coordinator import LawinenConfigEntry, LawinenCoordinator
+from .entity import LawinenEntity
+from .map import map_revision, render_map
+from .sensor import profile_attributes
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: LawinenConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Die Karte der Kleinregion anlegen."""
+    coordinator = entry.runtime_data
+    async_add_entities([LawinenMap(hass, coordinator), LatestSnowProfile(hass, coordinator)])
+
+
+class LawinenMap(LawinenEntity, ImageEntity):
+    """Alle Kleinregionen des Warndienstes, gefärbt nach Gefahrenstufe."""
+
+    _attr_content_type = "image/svg+xml"
+    _attr_translation_key = "danger_map"
+    # Bei der Österreich-Karte über 140 Einträge: nicht bei jeder Änderung in die Datenbank
+    _unrecorded_attributes = frozenset({"levels"})
+
+    def __init__(self, hass: HomeAssistant, coordinator: LawinenCoordinator) -> None:
+        super().__init__(coordinator)
+        ImageEntity.__init__(self, hass)
+        self._attr_unique_id = f"{coordinator.region_id}_danger_map"
+        self._svg: bytes | None = None
+        self._render()
+
+    def _render(self) -> None:
+        """Die Karte neu zeichnen; der Zeitstempel ändert sich nur bei neuem Inhalt."""
+        coordinator = self.coordinator
+        data = coordinator.data
+        labels = LABELS[coordinator.language]
+        if data.bulletin and data.bulletin.valid_until:
+            until = dt_util.as_local(data.bulletin.valid_until).strftime("%d.%m. %H:%M")
+            key = "map_expired" if data.expired else "map_valid"
+            subtitle = labels[key].format(until=until)
+        else:
+            subtitle = labels["map_none"]
+        svg = render_map(
+            coordinator.features or [],
+            data.levels,
+            highlight=coordinator.region_id,
+            title=labels["map_title"].format(area=coordinator.map_area_name),
+            subtitle=subtitle,
+            lang=coordinator.language,
+            today=dt_util.now().date(),
+            names=coordinator.names,
+        )
+        content = svg.encode("utf-8") if svg else None
+        if content != self._svg:
+            self._svg = content
+            self._attr_image_last_updated = dt_util.utcnow() if content else None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._render()
+        super()._handle_coordinator_update()
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._svg is not None
+
+    async def async_image(self) -> bytes | None:
+        return self._svg
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        return {
+            "levels": data.levels,
+            # Ändert sich bei jedem neuen Bericht; die interaktive Karte lädt dann neu
+            "revision": map_revision(data.regions, data.expired_regions, data.profiles),
+        }
+
+
+class LatestSnowProfile(LawinenEntity, ImageEntity):
+    """Die Zeichnung des neuesten Schneeprofils in der eigenen Kleinregion."""
+
+    _attr_translation_key = "latest_snow_profile"
+
+    def __init__(self, hass: HomeAssistant, coordinator: LawinenCoordinator) -> None:
+        super().__init__(coordinator)
+        ImageEntity.__init__(self, hass)
+        self._attr_unique_id = f"{coordinator.region_id}_latest_snow_profile"
+        self._update()
+
+    def _update(self) -> None:
+        profiles = self.coordinator.data.region_profiles
+        url = profiles[0].image_url(self.coordinator.language) if profiles else None
+        if url != self._attr_image_url:
+            self._attr_image_url = url
+            self._cached_image = None
+            self._attr_image_last_updated = dt_util.utcnow() if url else None
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update()
+        super()._handle_coordinator_update()
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self._attr_image_url)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        profiles = self.coordinator.data.region_profiles
+        if not profiles:
+            return None
+        return profile_attributes(profiles[0], self.coordinator.language)

@@ -1,0 +1,187 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Avalanche Warning (EAWS)",
+        "description": "Für welche Region möchtest du den Lawinenbericht?",
+        "menu_options": {
+          "location": "Standort auf der Karte wählen",
+          "provider": "Region aus der Liste wählen"
+        }
+      },
+      "location": {
+        "title": "Standort",
+        "description": "Zu diesem Punkt wird die Lawinen-Kleinregion gesucht (Alpen, Pyrenäen und Apennin der Marken).",
+        "data": {
+          "location": "Standort"
+        }
+      },
+      "provider": {
+        "title": "Lawinenwarndienst",
+        "data": {
+          "provider": "Warndienst"
+        }
+      },
+      "region": {
+        "title": "Kleinregion ({provider})",
+        "description": "Bericht und Gefahrenstufe werden je Kleinregion herausgegeben.",
+        "data": {
+          "region_id": "Kleinregion",
+          "language": "Sprache des Berichts"
+        },
+        "data_description": {
+          "language": "Gibt der Warndienst diese Sprache nicht heraus, wird seine Standardfassung verwendet."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Regionsdaten konnten nicht geladen werden.",
+      "no_region": "Dieser Standort liegt in keiner unterstützten Lawinen-Kleinregion. Wähle die Region stattdessen aus der Liste."
+    },
+    "abort": {
+      "already_configured": "Diese Kleinregion ist bereits eingerichtet.",
+      "cannot_connect": "Die Regionsdaten konnten nicht geladen werden.",
+      "no_regions": "Für diesen Warndienst wurden keine Kleinregionen gefunden."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Avalanche Warning (EAWS)",
+        "data": {
+          "language": "Sprache des Berichts",
+          "map_area": "Kartengebiet",
+          "stations": "Messstationen"
+        },
+        "data_description": {
+          "map_area": "Auf der Gefahrenkarte nur den Warndienst deiner Region oder ein größeres Gebiet zeigen. Die Sensoren bleiben bei deiner Kleinregion. Größere Gebiete laden mehr Daten.",
+          "stations": "Schneehöhe, Temperatur und Wind dieser Stationen als Sensoren (alle 10 Minuten). Zur Auswahl stehen Stationen bis 40 km um deine Kleinregion, die nächsten zuerst; ❄ zeigt die aktuelle Schneehöhe."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "danger_level": {
+        "name": "Gefahrenstufe"
+      },
+      "danger_rating": {
+        "name": "Gefahrenstufe Text",
+        "state": {
+          "no_snow": "Kein Schnee",
+          "low": "Gering",
+          "moderate": "Mäßig",
+          "considerable": "Erheblich",
+          "high": "Groß",
+          "very_high": "Sehr groß",
+          "no_rating": "Keine Bewertung"
+        }
+      },
+      "danger_level_above": {
+        "name": "Gefahrenstufe oben"
+      },
+      "danger_level_below": {
+        "name": "Gefahrenstufe unten"
+      },
+      "elevation_bound": {
+        "name": "Höhengrenze"
+      },
+      "avalanche_problem": {
+        "name": "Lawinenproblem",
+        "state": {
+          "new_snow": "Neuschnee",
+          "wind_slab": "Triebschnee",
+          "persistent_weak_layers": "Altschnee",
+          "wet_snow": "Nassschnee",
+          "gliding_snow": "Gleitschnee",
+          "cornices": "Wechten",
+          "no_distinct_avalanche_problem": "Kein ausgeprägtes Lawinenproblem",
+          "favourable_situation": "Günstige Situation"
+        }
+      },
+      "tendency": {
+        "name": "Tendenz",
+        "state": {
+          "decreasing": "Abnehmend",
+          "steady": "Gleichbleibend",
+          "increasing": "Ansteigend"
+        }
+      },
+      "report": {
+        "name": "Lawinenbericht"
+      },
+      "published": {
+        "name": "Veröffentlicht"
+      },
+      "valid_until": {
+        "name": "Gültig bis"
+      },
+      "snow_profiles": {
+        "name": "Schneeprofile",
+        "unit_of_measurement": "Profile"
+      },
+      "station_snow_depth": {
+        "name": "Schneehöhe"
+      },
+      "station_snow_change_24h": {
+        "name": "Schneehöhendifferenz 24 h"
+      },
+      "station_snow_change_48h": {
+        "name": "Schneehöhendifferenz 48 h"
+      },
+      "station_snow_change_72h": {
+        "name": "Schneehöhendifferenz 72 h"
+      },
+      "station_air_temperature": {
+        "name": "Lufttemperatur"
+      },
+      "station_surface_temperature": {
+        "name": "Schneeoberflächentemperatur"
+      },
+      "station_humidity": {
+        "name": "Luftfeuchte"
+      },
+      "station_wind_speed": {
+        "name": "Wind"
+      },
+      "station_wind_gust": {
+        "name": "Windspitze"
+      },
+      "station_wind_direction": {
+        "name": "Windrichtung"
+      },
+      "station_precipitation_24h": {
+        "name": "Niederschlag 24 h"
+      },
+      "station_radiation": {
+        "name": "Globalstrahlung"
+      }
+    },
+    "image": {
+      "danger_map": {
+        "name": "Gefahrenkarte"
+      },
+      "latest_snow_profile": {
+        "name": "Neuestes Schneeprofil"
+      }
+    }
+  },
+  "selector": {
+    "map_area": {
+      "options": {
+        "provider": "Warndienst der Region",
+        "austria": "Österreich",
+        "germany": "Deutschland (Bayern)",
+        "switzerland": "Schweiz",
+        "france": "Frankreich (Alpen, Pyrenäen, Korsika)",
+        "italy": "Italien",
+        "slovenia": "Slowenien",
+        "spain": "Spanien (Pyrenäen)",
+        "andorra": "Andorra",
+        "alps": "Alpen (alle Länder)",
+        "pyrenees": "Pyrenäen (alle Länder)",
+        "all": "Alle Warndienste"
+      }
+    }
+  }
+}

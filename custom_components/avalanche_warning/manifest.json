@@ -1,0 +1,21 @@
+{
+  "domain": "avalanche_warning",
+  "name": "Avalanche Warning (EAWS)",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@Schleifmaschine"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Schleifmaschine/Avalanche-Warning-EAWS",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Schleifmaschine/Avalanche-Warning-EAWS/issues",
+  "requirements": [],
+  "version": "0.7.0"
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from homeassistant.components.image import Image, ImageEntity
@@ -39,10 +40,21 @@ class LawinenMap(LawinenEntity, ImageEntity):
         ImageEntity.__init__(self, hass)
         self._attr_unique_id = f"{coordinator.region_id}_danger_map"
         self._svg: bytes | None = None
-        self._render()
+        # Zählt die Zeichenaufträge; ein überholter Auftrag schreibt nichts mehr
+        self._render_job = 0
 
-    def _render(self) -> None:
-        """Die Karte neu zeichnen; der Zeitstempel ändert sich nur bei neuem Inhalt."""
+    async def async_added_to_hass(self) -> None:
+        """Die erste Karte zeichnen, bevor der Zustand geschrieben wird."""
+        await super().async_added_to_hass()
+        await self._async_render()
+
+    async def _async_render(self) -> bool:
+        """Die Karte im Executor neu zeichnen; der Zeitstempel ändert sich nur bei neuem Inhalt.
+
+        Gibt False zurück, wenn inzwischen ein neuerer Auftrag läuft.
+        """
+        self._render_job += 1
+        job = self._render_job
         coordinator = self.coordinator
         data = coordinator.data
         labels = LABELS[coordinator.language]
@@ -52,25 +64,38 @@ class LawinenMap(LawinenEntity, ImageEntity):
             subtitle = labels[key].format(until=until)
         else:
             subtitle = labels["map_none"]
-        svg = render_map(
-            coordinator.features or [],
-            data.levels,
-            highlight=coordinator.region_id,
-            title=labels["map_title"].format(area=coordinator.map_area_name),
-            subtitle=subtitle,
-            lang=coordinator.language,
-            today=dt_util.now().date(),
-            names=coordinator.names,
+        # Alle Grenzpunkte zu durchlaufen dauert; nicht im Event-Loop
+        svg = await self.hass.async_add_executor_job(
+            partial(
+                render_map,
+                coordinator.features or [],
+                data.levels,
+                highlight=coordinator.region_id,
+                title=labels["map_title"].format(area=coordinator.map_area_name),
+                subtitle=subtitle,
+                lang=coordinator.language,
+                today=dt_util.now().date(),
+                names=coordinator.names,
+            )
         )
+        if job != self._render_job:
+            return False
         content = svg.encode("utf-8") if svg else None
         if content != self._svg:
             self._svg = content
             self._attr_image_last_updated = dt_util.utcnow() if content else None
+        return True
+
+    async def _async_render_and_write(self) -> None:
+        if await self._async_render():
+            super()._handle_coordinator_update()
 
     @callback
     def _handle_coordinator_update(self) -> None:
-        self._render()
-        super()._handle_coordinator_update()
+        """Erst neu zeichnen, dann den Zustand schreiben."""
+        self.coordinator.config_entry.async_create_background_task(
+            self.hass, self._async_render_and_write(), f"{self.entity_id} render map"
+        )
 
     @property
     def available(self) -> bool:

@@ -11,8 +11,9 @@
  * "basemap: none" zeichnet die Karte sich selbst und braucht keinen Kartendienst.
  */
 
-const VERSION = "0.7.2";
+const VERSION = "0.7.3";
 const BASE = "/avalanche_warning/";
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 const BASEMAPS = {
   terrain: {
@@ -320,12 +321,14 @@ const CLICK_TOLERANCE = 6; // Pixel: darunter gilt eine Bewegung als Tippen
 const STYLE = `
   :host { display: block; }
   ha-card { overflow: hidden; }
-  .header { padding: 16px 16px 4px; display: flex; align-items: center; justify-content: space-between;
-            gap: 8px 12px; flex-wrap: wrap; }
-  select.area { font: inherit; font-size: .9rem; color: var(--primary-text-color); max-width: 100%;
-                background: var(--card-background-color, transparent); padding: 6px 28px 6px 10px; border-radius: 8px;
+  .header { padding: 16px 16px 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  /* Gebietsauswahl rechts neben dem Titel, auch am Handy; der Titel bricht notfalls um */
+  select.area { flex: 0 1 auto; min-width: 0; max-width: 50%; margin-left: auto; text-overflow: ellipsis;
+                font: inherit; font-size: .85rem; color: var(--primary-text-color);
+                background: var(--card-background-color, transparent); padding: 5px 24px 5px 8px; border-radius: 8px;
                 border: 1px solid var(--divider-color, rgba(127,127,127,.4)); cursor: pointer; }
-  .title { font-size: 1.25rem; font-weight: 500; line-height: 1.3; color: var(--primary-text-color); }
+  .title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
+           font-size: 1.25rem; font-weight: 500; line-height: 1.3; color: var(--primary-text-color); }
   .message { padding: 24px 16px; color: var(--secondary-text-color); }
   .message-detail { margin-top: 6px; font-size: .8rem; opacity: .8; word-break: break-word; }
   .map { position: relative; margin: 8px 8px 0; border-radius: 10px; overflow: hidden; isolation: isolate;
@@ -356,7 +359,9 @@ const STYLE = `
   .controls { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
   .controls button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(0,0,0,.25);
                      background: rgba(255,255,255,.92); color: #111; font-size: 18px; line-height: 1; cursor: pointer;
-                     padding: 0; font-family: inherit; }
+                     padding: 0; font-family: inherit; display: flex; align-items: center; justify-content: center; }
+  .controls button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2;
+                         stroke-linecap: round; stroke-linejoin: round; }
   .controls button:hover { background: #fff; }
   .controls button:disabled { opacity: .45; cursor: default; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px 0; font-size: .8rem;
@@ -1003,12 +1008,20 @@ class AvalancheWarningMapCard extends HTMLElement {
   _controls(actions) {
     const controls = el("div", "controls");
     this._buttons = {};
-    for (const [key, label, action] of [
-      ["in", "+", actions.zoomIn],
-      ["out", "−", actions.zoomOut],
-      ["reset", "⤢", actions.reset],
+    // Eigene Symbole statt Schriftzeichen: die sehen je nach Gerät und Schrift sehr verschieden aus
+    for (const [key, icon, action] of [
+      ["in", "M12 5v14M5 12h14", actions.zoomIn],
+      ["out", "M5 12h14", actions.zoomOut],
+      ["reset", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", actions.reset],
     ]) {
-      const button = el("button", null, label);
+      const button = el("button");
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", icon);
+      svg.append(path);
+      button.append(svg);
       button.type = "button";
       button.title = this._t(key === "in" ? "zoom_in" : key === "out" ? "zoom_out" : "reset");
       button.setAttribute("aria-label", button.title);
@@ -1672,7 +1685,7 @@ class AvalancheWarningMapCard extends HTMLElement {
         bubblingMouseEvents: false,
       });
       polygon.on("click", () => this._select(regionId));
-      if (!touch) polygon.bindTooltip(region.name, { sticky: true, direction: "top", offset: [0, -6] });
+      if (!touch) polygon.bindTooltip(el("span", null, region.name), { sticky: true, direction: "top", offset: [0, -6] });
       polygon.addTo(map);
       layers.all.push(polygon);
       layers.regions[regionId] = polygon;

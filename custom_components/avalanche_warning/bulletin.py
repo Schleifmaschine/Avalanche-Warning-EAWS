@@ -22,8 +22,9 @@ def clean_text(value: Any) -> str | None:
     """HTML-Reste aus den Berichtstexten entfernen."""
     if not isinstance(value, str):
         return None
-    text = _TAG.sub("", _BREAK.sub("\n", value))
-    text = html.unescape(text).replace("\r", "")
+    # Erst die Entitäten auflösen, dann die Tags entfernen: sonst würde aus
+    # "&lt;img&gt;" nach dem Entfernen ein echtes Tag
+    text = _TAG.sub("", _BREAK.sub("\n", html.unescape(value))).replace("\r", "")
     text = "\n".join(line.strip() for line in text.split("\n"))
     return _BLANKS.sub("\n\n", text).strip() or None
 

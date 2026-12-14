@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -72,17 +73,21 @@ async def ws_map(
     labels = LABELS[coordinator.language]
     features = coordinator.area_features(area)
     region_ids = set(current_region_ids(features, dt_util.now().date()))
-    payload = map_payload(
-        features,
-        {rid: bulletin for rid, bulletin in data.regions.items() if rid in region_ids},
-        data.expired_regions & region_ids,
-        names=coordinator.names,
-        selected=coordinator.region_id,
-        lang=coordinator.language,
-        today=dt_util.now().date(),
-        time_format=lambda moment: dt_util.as_local(moment).strftime("%d.%m. %H:%M"),
-        shapes={rid: shape for rid, shape in coordinator.shapes.items() if rid in region_ids},
-        profiles=coordinator.area_profiles(area),
+    # Die Karte zu berechnen dauert bei großen Gebieten; nicht im Event-Loop
+    payload = await hass.async_add_executor_job(
+        partial(
+            map_payload,
+            features,
+            {rid: bulletin for rid, bulletin in data.regions.items() if rid in region_ids},
+            data.expired_regions & region_ids,
+            names=coordinator.names,
+            selected=coordinator.region_id,
+            lang=coordinator.language,
+            today=dt_util.now().date(),
+            time_format=lambda moment: dt_util.as_local(moment).strftime("%d.%m. %H:%M"),
+            shapes={rid: shape for rid, shape in coordinator.shapes.items() if rid in region_ids},
+            profiles=coordinator.area_profiles(area),
+        )
     )
     if payload is None:
         connection.send_error(msg["id"], "no_map", "Die Regionsgrenzen sind nicht geladen")

@@ -23,15 +23,16 @@ Lawinenbericht und Gefahrenstufe der europäischen Lawinenwarndienste (EAWS) in 
 
 ## Installation
 
-### Marketplace / HACS (benutzerdefiniertes Repository)
+### Marketplace / HACS
 
-[![Im Marketplace / HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Schleifmaschine&repository=Avalanche-Warning-EAWS&category=integration)
+1. **Einstellungen → Marketplace** (ältere Versionen: **HACS**) öffnen und nach **Avalanche Warning** suchen.
+2. **Avalanche Warning (EAWS)** herunterladen und Home Assistant neu starten.
 
-Der Knopf öffnet das Repository direkt in deinem Home Assistant. Oder von Hand:
+Oder direkt öffnen: [![Im Marketplace / HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Schleifmaschine&repository=Avalanche-Warning-EAWS&category=integration)
 
-1. **Einstellungen → Marketplace** (ältere Versionen: **HACS**) → ⋮ → **Benutzerdefinierte Repositories**.
-2. `https://github.com/Schleifmaschine/Avalanche-Warning-EAWS` mit der Kategorie **Integration** hinzufügen.
-3. **Avalanche Warning (EAWS)** herunterladen und Home Assistant neu starten.
+### Als benutzerdefiniertes Repository
+
+Nur nötig, falls die Integration in der Suche nicht erscheint (z. B. bei einer älteren HACS-Version): **Marketplace / HACS** → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/Schleifmaschine/Avalanche-Warning-EAWS` mit der Kategorie **Integration** hinzufügen, dann wie oben herunterladen.
 
 ### Manuell
 
@@ -146,6 +147,6 @@ Avalanche bulletin and danger level of the European avalanche warning services (
 
 [![Open in the Marketplace / HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Schleifmaschine&repository=Avalanche-Warning-EAWS&category=integration)
 
-**Install:** use the button above, or add `https://github.com/Schleifmaschine/Avalanche-Warning-EAWS` as a custom repository (category *Integration*) in the Marketplace/HACS, download, restart, then add **Avalanche Warning (EAWS)** under Settings → Devices & services. The map card (`custom:avalanche-warning-map-card`) is registered automatically.
+**Install:** search for **Avalanche Warning** in the Marketplace/HACS (or use the button above), download, restart, then add **Avalanche Warning (EAWS)** under Settings → Devices & services. The map card (`custom:avalanche-warning-map-card`) is registered automatically. If it does not show up in the search, add `https://github.com/Schleifmaschine/Avalanche-Warning-EAWS` as a custom repository (category *Integration*).
 
 **Unofficial and informational only.** Not affiliated with EAWS or any warning service. Never rely on it as your only source for backcountry decisions; always read the official bulletin. Data: the warning services (EAWS), CC BY 4.0. Code: MIT.

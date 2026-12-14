@@ -11,7 +11,7 @@
  * "basemap: none" zeichnet die Karte sich selbst und braucht keinen Kartendienst.
  */
 
-const VERSION = "0.7.3";
+const VERSION = "0.7.4";
 const BASE = "/avalanche_warning/";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -47,6 +47,9 @@ const BASEMAPS = {
 const DEFAULT_BASEMAP = "terrain";
 // Lawinenereignisse: Farbe nach dem schwersten Personenschaden
 const INVOLVEMENT_COLORS = { fatal: "#111111", injured: "#d32f2f", involved: "#f57c00", none: "#8a8a8a" };
+// Ebenen, die sich in der Legende aus- und einschalten lassen; Startzustand je Karte
+// über profiles_visible, incidents_visible und stations_visible
+const TOGGLE_LAYERS = ["profiles", "incidents", "stations"];
 const DANGER_LEVELS = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
 const INCIDENT_PHOTO = /^https:\/\/[a-z0-9.-]+\/api\/incidents\/[A-Za-z0-9-]+\/attachment\/[A-Za-z0-9-]+$/;
 const INCIDENT_PAGE = /^https:\/\/[a-z0-9.-]+\/incidents\?incident=[A-Za-z0-9-]+$/;
@@ -90,6 +93,10 @@ const TEXTS = {
     label_show_profiles: "Schneeprofile anzeigen",
     label_show_incidents: "Lawinenereignisse anzeigen",
     label_show_stations: "Messstationen anzeigen",
+    label_visible_on_load: "Beim Laden eingeblendet",
+    label_profiles_visible: "Schneeprofile eingeblendet",
+    label_incidents_visible: "Lawinenereignisse eingeblendet",
+    label_stations_visible: "Messstationen eingeblendet",
     stations: "Messstationen",
     station: "Messstation",
     stations_legend: "Schneehöhe in cm",
@@ -181,6 +188,10 @@ const TEXTS = {
     label_show_profiles: "Show snow profiles",
     label_show_incidents: "Show avalanche incidents",
     label_show_stations: "Show weather stations",
+    label_visible_on_load: "Visible when loaded",
+    label_profiles_visible: "Snow profiles visible",
+    label_incidents_visible: "Avalanche incidents visible",
+    label_stations_visible: "Weather stations visible",
     stations: "Weather stations",
     station: "Weather station",
     stations_legend: "snow depth in cm",
@@ -321,6 +332,8 @@ const CLICK_TOLERANCE = 6; // Pixel: darunter gilt eine Bewegung als Tippen
 const STYLE = `
   :host { display: block; }
   ha-card { overflow: hidden; }
+  /* Ohne Bericht darunter endet die Karte mit Legende oder Karte: dann unten Luft lassen */
+  ha-card:has(> .detail[hidden]) { padding-bottom: 12px; }
   .header { padding: 16px 16px 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* Gebietsauswahl rechts neben dem Titel, auch am Handy; der Titel bricht notfalls um */
   select.area { flex: 0 1 auto; min-width: 0; max-width: 50%; margin-left: auto; text-overflow: ellipsis;
@@ -412,6 +425,9 @@ const STYLE = `
                           border: 1px solid var(--divider-color, rgba(127,127,127,.4));
                           background: var(--card-background-color, transparent); color: inherit; }
   .legend .none { font-style: italic; }
+  .legend .layer label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .legend .layer input { margin: 0; width: 15px; height: 15px; accent-color: var(--primary-color, #03a9f4); cursor: pointer; }
+  .legend.off > span:not(.layer) { opacity: .4; }
   .legend-box { margin: 10px 16px 0; font-size: .8rem; }
   .legend-box > summary { display: flex; align-items: center; gap: 8px; list-style: none; width: fit-content;
                           color: var(--secondary-text-color); font-weight: 500; }
@@ -580,6 +596,17 @@ class AvalancheWarningMapCard extends HTMLElement {
         { name: "show_profiles", selector: { boolean: {} } },
         { name: "show_incidents", selector: { boolean: {} } },
         { name: "show_stations", selector: { boolean: {} } },
+        {
+          // Ob die Punkte beim Laden eingeblendet sind; in der Legende lassen sie sich umschalten
+          name: "visible_on_load",
+          type: "expandable",
+          flatten: true,
+          schema: [
+            { name: "profiles_visible", default: true, selector: { boolean: {} } },
+            { name: "incidents_visible", default: true, selector: { boolean: {} } },
+            { name: "stations_visible", default: true, selector: { boolean: {} } },
+          ],
+        },
         { name: "show_legend", selector: { boolean: {} } },
         { name: "show_details", selector: { boolean: {} } },
         { name: "show_area_select", selector: { boolean: {} } },
@@ -608,6 +635,7 @@ class AvalancheWarningMapCard extends HTMLElement {
       basemap: DEFAULT_BASEMAP, show_profiles: true, show_incidents: true, show_legend: true, show_details: true,
       show_area_select: true, ...config,
     };
+    this._hidden = null;
     this._incidentData = null;
     this._incident = null;
     this._stationData = null;
@@ -852,6 +880,34 @@ class AvalancheWarningMapCard extends HTMLElement {
     }
   }
 
+  /**
+   * Ausgeblendete Ebenen. Beim Laden gilt die Einstellung der Karte (z. B.
+   * stations_visible: false); ein Häkchen in der Legende gilt bis zum Neuladen.
+   */
+  _hiddenLayers() {
+    if (!this._hidden) {
+      this._hidden = new Set(TOGGLE_LAYERS.filter((name) => this._config && this._config[`${name}_visible`] === false));
+    }
+    return this._hidden;
+  }
+
+  _toggleLayer(name, visible) {
+    const hidden = this._hiddenLayers();
+    if (visible) hidden.delete(name);
+    else hidden.add(name);
+    this._applyLayerVisibility();
+  }
+
+  /** Ausgeschaltete Ebenen auf der Karte verbergen; die Punkte bleiben gezeichnet. */
+  _applyLayerVisibility() {
+    if (!this._map) return;
+    const hidden = this._hiddenLayers();
+    for (const name of TOGGLE_LAYERS) {
+      const pane = this._map.getPane(name);
+      if (pane) pane.style.display = hidden.has(name) ? "none" : "";
+    }
+  }
+
   _profiles() {
     return this._config.show_profiles && this._data && this._data.profiles || [];
   }
@@ -990,7 +1046,6 @@ class AvalancheWarningMapCard extends HTMLElement {
     const areaSelect = this._areaSelect();
     els.header.replaceChildren(...[title ? el("div", "title", title) : null, areaSelect].filter(Boolean));
     els.header.hidden = !title && !areaSelect;
-    els.legend.replaceChildren(...(this._config.show_legend ? this._legend() : []));
     els.detail.hidden = !this._config.show_details;
 
     if (mode !== "none") {
@@ -1002,6 +1057,8 @@ class AvalancheWarningMapCard extends HTMLElement {
       }
     }
     if (mode === "none") this._renderOwnMap();
+    // Nach der Karte: die Schalter der Legende gibt es nur mit Hintergrundkarte
+    els.legend.replaceChildren(...(this._config.show_legend ? this._legend() : []));
     this._applySelection(false);
   }
 
@@ -1047,11 +1104,30 @@ class AvalancheWarningMapCard extends HTMLElement {
     }
     legend.append(entry(data.no_rating_color, this._t("no_rating")));
     const rows = [legend];
+    const hidden = this._hiddenLayers();
+    // Überschrift einer Ebene mit Schalter; nur mit Hintergrundkarte stehen die Punkte darauf
+    const toggle = (name, row, text) => {
+      const heading = el("span", "layer");
+      if (!this._map) {
+        heading.append(el("b", null, `${text}:`));
+        return heading;
+      }
+      const label = el("label");
+      const box = el("input");
+      box.type = "checkbox";
+      box.checked = !hidden.has(name);
+      row.classList.toggle("off", !box.checked);
+      box.addEventListener("change", () => {
+        row.classList.toggle("off", !box.checked);
+        this._toggleLayer(name, box.checked);
+      });
+      label.append(box, el("b", null, `${text}:`));
+      heading.append(label);
+      return heading;
+    };
     if (this._profiles().length && data.stability_colors) {
       const stability = el("div", "legend round");
-      const heading = el("span");
-      heading.append(el("b", null, `${this._t("stability")}:`));
-      stability.append(heading);
+      stability.append(toggle("profiles", stability, this._t("profiles")));
       for (const [key, color] of Object.entries(data.stability_colors)) {
         stability.append(entry(color, data.stability_names[key] || key));
       }
@@ -1060,8 +1136,7 @@ class AvalancheWarningMapCard extends HTMLElement {
     const incidents = this._incidentData;
     if (this._config.show_incidents && incidents) {
       const row = el("div", "legend");
-      const heading = el("span");
-      heading.append(el("b", null, `${this._t("incidents")}:`));
+      const heading = toggle("incidents", row, this._t("incidents"));
       if (incidents.seasons.length > 1) {
         const select = el("select", "season");
         select.setAttribute("aria-label", this._t("incidents"));
@@ -1088,8 +1163,7 @@ class AvalancheWarningMapCard extends HTMLElement {
     }
     if (this._config.show_stations && this._stationData) {
       const row = el("div", "legend");
-      const heading = el("span");
-      heading.append(el("b", null, `${this._t("stations")}:`));
+      const heading = toggle("stations", row, this._t("stations"));
       const item = entry("#5e35b1", this._t("stations_legend"));
       item.querySelector("i").classList.add("stn-key");
       row.append(heading, item);
@@ -1621,7 +1695,7 @@ class AvalancheWarningMapCard extends HTMLElement {
         ...(basemap.referrerPolicy ? { referrerPolicy: basemap.referrerPolicy } : {}),
       }).addTo(map);
       const renderers = {};
-      const panes = [["regions", 410], ["outline", 420], ["labels", 430], ["profiles", 440], ["stations", 445], ["incidents", 450]];
+      const panes = [["regions", 410], ["outline", 420], ["labels", 430], ["profiles", 440], ["home", 442], ["stations", 445], ["incidents", 450]];
       for (const [name, zIndex] of panes) {
         map.createPane(name).style.zIndex = zIndex;
         if (!["labels", "incidents", "stations"].includes(name)) renderers[name] = L.svg({ pane: name, padding: 0.5 });
@@ -1630,6 +1704,7 @@ class AvalancheWarningMapCard extends HTMLElement {
       this._mapMode = mode;
       this._L = L;
       this._renderers = renderers;
+      this._applyLayerVisibility();
       this._layers = null;
       this._bounds = null;
       this._moved = false;
@@ -1725,8 +1800,8 @@ class AvalancheWarningMapCard extends HTMLElement {
     const config = this._hass && this._hass.config;
     if (config && bounds.isValid() && bounds.contains([config.latitude, config.longitude])) {
       const home = L.circleMarker([config.latitude, config.longitude], {
-        pane: "profiles",
-        renderer: this._renderers.profiles,
+        pane: "home",
+        renderer: this._renderers.home,
         radius: 4.5,
         color: "#fff",
         weight: 2,

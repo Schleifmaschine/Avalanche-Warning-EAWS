@@ -5,6 +5,8 @@
 
 Lawinenbericht und Gefahrenstufe der europäischen Lawinenwarndienste (EAWS) in Home Assistant – für jede Kleinregion in den Alpen, den Pyrenäen und im Apennin der Marken. Mit interaktiver Gefahrenkarte, Schneeprofilen, gemeldeten Lawinenabgängen und den Messstationen der Warndienste.
 
+<img src="https://raw.githubusercontent.com/Schleifmaschine/Avalanche-Warning-EAWS/main/images/map-card.jpg" alt="Dashboard-Karte: Gefahrenkarte Tirol mit Schneeprofilen und Lawinenereignissen, darunter der Bericht der Region" width="600">
+
 *English summary below.*
 
 > **Inoffiziell.** Diese Integration steht in keiner Verbindung zur EAWS oder zu einem Lawinenwarndienst. Sie liest nur deren veröffentlichte, offene Daten.
@@ -90,6 +92,10 @@ content: "{{ state_attr('sensor.lawinenwarnung_<region>_lawinenbericht', 'markdo
 ## Dashboard-Karte
 
 Die Integration liefert die Karte selbst aus und lädt sie in jedem Dashboard. Eine Ressource musst du nicht anlegen. Im Kartenauswahl-Dialog heißt sie **Avalanche Warning (EAWS) – Gefahrenkarte** und hat einen visuellen Editor.
+
+<img src="https://raw.githubusercontent.com/Schleifmaschine/Avalanche-Warning-EAWS/main/images/legend-stations.jpg" alt="Aufgeklappte Legende: Schneeprofile und Lawinenereignisse ausgeblendet, Messstationen mit Schneehöhe eingeblendet" width="600">
+
+*Aufgeklappte Legende: Schneeprofile und Lawinenereignisse sind per Häkchen ausgeblendet, die Messstationen zeigen ihre Schneehöhe.*
 
 ```yaml
 type: custom:avalanche-warning-map-card
